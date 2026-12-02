@@ -4,21 +4,40 @@
     if (!state.goalMonthLog) state.goalMonthLog = {};
   }
 
+  function claimKeyForPeriod() {
+    if (currentPeriod === "daily") return "d:" + todayKey();
+    if (currentPeriod === "weekly") return "w:" + weekKey();
+    return "m:" + monthKey();
+  }
+
   var _toggle = window.toggleGoal;
   window.toggleGoal = function(id) {
-    var g = state.goals[currentPeriod].find(function(x) { return x.id === id; });
+    var g = state.goals[currentPeriod] && state.goals[currentPeriod].find(function(x) { return x.id === id; });
     var wasDone = g && g.done;
     _toggle(id);
-    g = state.goals[currentPeriod].find(function(x) { return x.id === id; });
+    g = state.goals[currentPeriod] && state.goals[currentPeriod].find(function(x) { return x.id === id; });
+    // Only log when newly completed AND not already claimed this period
     if (g && g.done && !wasDone) {
       ensureLog();
       var cat = g.category || "身體";
-      if (!state.goalMonthLog[g.id]) state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {}, period: currentPeriod };
-      state.goalMonthLog[g.id].title = g.title;
-      state.goalMonthLog[g.id].category = cat;
-      state.goalMonthLog[g.id].period = currentPeriod;
+      if (!state.goalMonthLog[g.id]) {
+        state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {}, period: currentPeriod, claimed: {} };
+      }
+      var entry = state.goalMonthLog[g.id];
+      entry.title = g.title;
+      entry.category = cat;
+      entry.period = currentPeriod;
+      if (!entry.months) entry.months = {};
+      if (!entry.claimed) entry.claimed = {};
+
+      var ck = claimKeyForPeriod();
+      if (entry.claimed[ck]) {
+        // already counted for this period — skip
+        return;
+      }
+      entry.claimed[ck] = true;
       var mk = monthKey();
-      state.goalMonthLog[g.id].months[mk] = (state.goalMonthLog[g.id].months[mk] || 0) + 1;
+      entry.months[mk] = (entry.months[mk] || 0) + 1;
       save();
     }
   };

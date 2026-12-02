@@ -18,6 +18,12 @@
     if (!state.goalWeekLog) state.goalWeekLog = {};
   }
 
+  function claimKeyForPeriod() {
+    if (currentPeriod === "daily") return "d:" + todayKey();
+    if (currentPeriod === "weekly") return "w:" + weekKey();
+    return "m:" + monthKey();
+  }
+
   function refreshAnalyticsIfOpen() {
     try {
       var panel = document.getElementById("panel-stats");
@@ -38,10 +44,16 @@
       g = state.goals[currentPeriod] && state.goals[currentPeriod].find(function(x) { return x.id === id; });
       if (g && g.done && !wasDone) {
         ensureWeekLog();
-        var wk = weekKey();
         if (!state.goalWeekLog[g.id]) state.goalWeekLog[g.id] = {};
-        state.goalWeekLog[g.id][wk] = (state.goalWeekLog[g.id][wk] || 0) + 1;
-        save();
+        if (!state.goalWeekLog[g.id]._claimed) state.goalWeekLog[g.id]._claimed = {};
+        var ck = claimKeyForPeriod();
+        // Only count once per period unit (day/week/month)
+        if (!state.goalWeekLog[g.id]._claimed[ck]) {
+          state.goalWeekLog[g.id]._claimed[ck] = true;
+          var wk = weekKey();
+          state.goalWeekLog[g.id][wk] = (state.goalWeekLog[g.id][wk] || 0) + 1;
+          save();
+        }
       }
       refreshAnalyticsIfOpen();
     };
@@ -87,7 +99,6 @@
     var wk = weekKey();
     var catMap = {};
 
-    // Always seed default categories so names always show
     DEFAULT_CATS.forEach(function(name) {
       catMap[name] = { name: name, den: 0, num: 0, daily: 0, weekly: 0, isDefault: true };
     });
@@ -114,7 +125,6 @@
       catMap[cat].num += logged;
     });
 
-    // Order: defaults first (fixed order), then custom extras
     var cats = [];
     DEFAULT_CATS.forEach(function(name) {
       if (catMap[name]) cats.push(catMap[name]);
@@ -133,7 +143,6 @@
       if (!cat) {
         return '<div class="cat-slot empty-slot"><div class="cat-slot-inner"><span class="empty-label">未使用</span></div></div>';
       }
-      // Default with no goals yet: still show name, 0/0
       var pct = cat.den ? Math.round(cat.num / cat.den * 100) : 0;
       if (pct > 100) pct = 100;
       var color = (typeof catColor === "function") ? catColor(cat.name) : "#7ec8a3";

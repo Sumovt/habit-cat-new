@@ -1,5 +1,4 @@
 (function() {
-  // Mark already-done goals as rewarded so old sessions don't double-pay once
   function migrateRewardedFlags() {
     if (typeof state === "undefined" || !state.goals) return;
     ["daily", "weekly", "monthly"].forEach(function(p) {
@@ -9,7 +8,13 @@
     });
   }
 
-  // Clear rewarded flags when the period rolls over
+  function periodClaimKey() {
+    if (currentPeriod === "daily") return "d:" + todayKey();
+    if (currentPeriod === "weekly") return "w:" + weekKey();
+    return "m:" + monthKey();
+  }
+
+  // Clear rewarded when period resets
   var _prevResets = window.checkResets;
   window.checkResets = function() {
     if (typeof state === "undefined") {
@@ -27,7 +32,6 @@
     if (willDaily || willWeekly || willMonthly) save();
   };
 
-  // Intercept toggle: only award XP/coins once per period
   var _prevToggle = window.toggleGoal;
   window.toggleGoal = function(id) {
     var list = state.goals[currentPeriod];
@@ -35,7 +39,7 @@
     var g = list.find(function(x) { return x.id === id; });
     if (!g) return;
 
-    // Uncheck → just clear done, keep rewarded flag
+    // Uncheck: clear done only, keep rewarded so re-complete won't re-award
     if (g.done) {
       g.done = false;
       save();
@@ -44,7 +48,7 @@
       return;
     }
 
-    // Re-complete after cancel in same period → no extra rewards / logs
+    // Already rewarded this period → mark done only, no XP / counts / logs
     if (g.rewarded) {
       g.done = true;
       save();
@@ -53,7 +57,7 @@
       return;
     }
 
-    // First complete this period → run original (awards + month/week logs)
+    // First complete this period
     _prevToggle(id);
     g = list.find(function(x) { return x.id === id; });
     if (g && g.done) {
@@ -62,7 +66,6 @@
     }
   };
 
-  // Run migration after state is likely loaded
   function tryMigrate() {
     if (typeof state !== "undefined" && state.goals) {
       migrateRewardedFlags();
