@@ -104,7 +104,7 @@
     .menu-item .emoji { font-size: 1.3rem; }
     .sync-note { font-size: 0.78rem; color: #9a8b7e; text-align: center; margin-top: 12px; line-height: 1.4; }
     .stats-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #f0e6d8; padding: 4px; border-radius: 14px; }
-    .stats-tab { flex: 1; border: none; background: transparent; padding: 9px 6px; border-radius: 11px; font-size: 0.88rem; font-weight: 600; color: #8a7b6d; cursor: pointer; font-family: inherit; }
+    .stats-tab { flex: 1; border: none; background: transparent; padding: 9px 6px; border-radius: 11px; font-size: 0.82rem; font-weight: 600; color: #8a7b6d; cursor: pointer; font-family: inherit; }
     .stats-tab.active { background: #fff; color: #5a4a3a; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
     .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .metric-card { background: #fff; border: 1.5px solid #eee0d0; border-radius: 14px; padding: 12px 14px; }
@@ -119,6 +119,19 @@
     .month-goal-name { font-weight: 600; font-size: 0.9rem; color: #4a3f35; }
     .month-goal-status { font-size: 0.75rem; color: #9a8b7e; white-space: nowrap; }
     .month-goal-status.done { color: #5aaf88; font-weight: 600; }
+    .log-card { background: #fff; border: 1.5px solid #eee0d0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 10px; border-left: 4px solid #c4a882; }
+    .log-card .log-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .log-card .log-title { font-weight: 600; font-size: 0.9rem; color: #4a3f35; }
+    .log-card .log-meta { font-size: 0.72rem; color: #9a8b7e; white-space: nowrap; }
+    .log-card .log-cat { font-size: 0.7rem; color: #8a7b6d; margin-bottom: 8px; }
+    .month-dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-bottom: 6px; }
+    .month-dot { aspect-ratio: 1; border-radius: 6px; background: #f0e6d8; display: flex; align-items: center; justify-content: center; font-size: 0.55rem; color: #b0a090; font-weight: 600; }
+    .month-dot.on { background: #7ec8a3; color: #fff; }
+    .month-dot.partial { background: #c8e6d5; color: #3a6a50; }
+    .month-dot.future { background: #f7f2ea; color: #d0c4b4; }
+    .log-bar { height: 6px; background: #f0e6d8; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .log-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #8fd4b0, #5aaf88); border-radius: 99px; }
+    .monthlog-note { font-size: 0.78rem; color: #9a8b7e; line-height: 1.45; margin-bottom: 14px; }
     .progress-bar { height: 8px; background: #f0e6d8; border-radius: 99px; overflow: hidden; }
     .progress-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #8fd4b0, #5aaf88); border-radius: 99px; }
     .progress-bar > i.empty { background: #e8dcc8; width: 0 !important; }
@@ -180,6 +193,7 @@
         <div class="stats-tabs">
           <button class="stats-tab active" data-stab="ach" onclick="switchStatsTab(this)">🏆 成就</button>
           <button class="stats-tab" data-stab="analytics" onclick="switchStatsTab(this)">📊 分析</button>
+          <button class="stats-tab" data-stab="monthlog" onclick="switchStatsTab(this)">📅 月記</button>
         </div>
         <div id="statsAchView">
           <div class="goal-card" style="flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:16px">
@@ -196,6 +210,10 @@
           <div class="analytics-grid" id="metricCards"></div>
           <div class="chart-block"><h3>本月目標進度</h3><div id="monthGoalsProgress"></div></div>
           <div class="chart-block" id="tipBlock"><h3>本月小提示</h3><p id="monthTip" style="font-size:0.9rem;color:#5a4a3a;line-height:1.6;margin:0"></p></div>
+        </div>
+        <div id="statsMonthlogView" style="display:none">
+          <div id="monthlogHeader" style="margin-bottom:12px"></div>
+          <div id="monthlogList"></div>
         </div>
       </div>
     </div>
@@ -263,6 +281,6 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=20261126e"></script>
+  <script src="app.js?v=20261202a"></script>
 </body>
 </html>
