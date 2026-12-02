@@ -13,9 +13,10 @@
     if (g && g.done && !wasDone) {
       ensureLog();
       var cat = g.category || "生活";
-      if (!state.goalMonthLog[g.id]) state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {} };
+      if (!state.goalMonthLog[g.id]) state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {}, period: currentPeriod };
       state.goalMonthLog[g.id].title = g.title;
       state.goalMonthLog[g.id].category = cat;
+      state.goalMonthLog[g.id].period = currentPeriod;
       var mk = monthKey();
       state.goalMonthLog[g.id].months[mk] = (state.goalMonthLog[g.id].months[mk] || 0) + 1;
       save();
@@ -49,6 +50,38 @@
     return map[cat] || "#c4a882";
   };
 
+  // Start beige → full green by ratio 0..1
+  function rateColor(ratio) {
+    if (ratio <= 0) return null; // use default CSS class
+    if (ratio > 1) ratio = 1;
+    // #f0e6d8 (beige) → #7ec8a3 (green)
+    var r1 = 0xf0, g1 = 0xe6, b1 = 0xd8;
+    var r2 = 0x7e, g2 = 0xc8, b2 = 0xa3;
+    var r = Math.round(r1 + (r2 - r1) * ratio);
+    var g = Math.round(g1 + (g2 - g1) * ratio);
+    var b = Math.round(b1 + (b2 - b1) * ratio);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  function weeksInMonth(year, month) {
+    // approx number of Mon-Sun weeks overlapping the month (4–6)
+    var first = new Date(year, month - 1, 1);
+    var last = new Date(year, month, 0);
+    var start = first.getDay(); // 0 Sun
+    var days = last.getDate();
+    return Math.ceil((start + days) / 7);
+  }
+
+  function maxExpected(period, year, month) {
+    if (period === "daily") return daysInMonth(year, month);
+    if (period === "weekly") return weeksInMonth(year, month);
+    return 1; // monthly: 0 or 1
+  }
+
   window.renderMonthlog = function() {
     ensureLog();
     var year = new Date().getFullYear();
@@ -62,10 +95,16 @@
     Object.keys(state.goalMonthLog || {}).forEach(function(id) {
       var log = state.goalMonthLog[id];
       if (!map[id]) {
-        map[id] = { id: id, title: (log && log.title) || "已刪除的目標", category: (log && log.category) || "生活", period: "" };
+        map[id] = {
+          id: id,
+          title: (log && log.title) || "已刪除的目標",
+          category: (log && log.category) || "生活",
+          period: (log && log.period) || ""
+        };
       } else if (log) {
         map[id].title = log.title || map[id].title;
         map[id].category = log.category || map[id].category;
+        if (log.period) map[id].period = log.period;
       }
     });
     var list = Object.keys(map).map(function(k) { return map[k]; });
@@ -75,7 +114,7 @@
 
     header.innerHTML =
       '<div style="font-weight:700;font-size:1rem;margin-bottom:4px">' + year + ' 年度完成紀錄</div>' +
-      '<p class="monthlog-note">每個小格代表一個月份。綠色 = 該月至少完成過一次。百分比 = 已完成月數 ÷ 已過月數。排序：每日 → 每週 → 每月。</p>';
+      '<p class="monthlog-note">每個小格代表一個月份。淡黃 → 綠色 = 該月完成度愈高（每日／每週目標）。每月目標：完成即全綠。排序：每日 → 每週 → 每月。</p>';
 
     if (!list.length) {
       box.innerHTML = '<div class="empty" style="padding:24px 8px"><div class="emoji">📅</div>完成目標後，這裡會自動累積每月紀錄</div>';
@@ -111,10 +150,28 @@
         var k = year + "-" + m;
         var count = months[k] || 0;
         var cls = "month-dot";
-        if (m > nowM) cls += " future";
-        else if (count > 0) cls += " on";
+        var style = "";
+        var titleExtra = "";
+
+        if (m > nowM) {
+          cls += " future";
+        } else if (count > 0) {
+          var max = maxExpected(item.period, year, m);
+          if (!max) max = 1;
+          var ratio = count / max;
+          if (ratio > 1) ratio = 1;
+          if (item.period === "monthly") {
+            cls += " on"; // full green
+            titleExtra = " · 已完成";
+          } else {
+            var col = rateColor(ratio);
+            if (col) style = ' style="background:' + col + ';color:' + (ratio > 0.55 ? '#fff' : '#5a4a3a') + '"';
+            titleExtra = " · 完成 " + count + "/" + max + "（" + Math.round(ratio * 100) + "%）";
+          }
+        }
+
         dots.push(
-          '<div class="' + cls + '" title="' + m + "月" + (count ? " · 完成 " + count + " 次" : "") + '">' + m + "</div>"
+          '<div class="' + cls + '"' + style + ' title="' + m + "月" + titleExtra + '">' + m + "</div>"
         );
       }
       var color = catColor(item.category);
