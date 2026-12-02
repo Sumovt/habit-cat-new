@@ -1,4 +1,18 @@
 (function() {
+  var DEFAULT_CATS = ["身體", "心情", "學習", "創作", "財務", "關係"];
+  var CAT_ALIAS = {
+    "健康 / 運動": "身體",
+    "心態 / 冥想": "心情",
+    "創意": "創作",
+    "生活": "身體",
+    "戀愛": "關係"
+  };
+
+  function normalizeCat(cat) {
+    cat = cat || "身體";
+    return CAT_ALIAS[cat] || cat;
+  }
+
   function ensureWeekLog() {
     if (typeof state === "undefined") return;
     if (!state.goalWeekLog) state.goalWeekLog = {};
@@ -47,8 +61,7 @@
       if (an) an.style.display = tab0 === "analytics" ? "block" : "none";
       if (ml) ml.style.display = tab0 === "monthlog" ? "block" : "none";
     }
-    var tab = btn.dataset.stab;
-    if (tab === "analytics") {
+    if (btn.dataset.stab === "analytics") {
       setTimeout(function() { renderAnalytics(); }, 0);
     }
   };
@@ -74,9 +87,14 @@
     var wk = weekKey();
     var catMap = {};
 
+    // Always seed default categories so names always show
+    DEFAULT_CATS.forEach(function(name) {
+      catMap[name] = { name: name, den: 0, num: 0, daily: 0, weekly: 0, isDefault: true };
+    });
+
     (state.goals.daily || []).forEach(function(g) {
-      var cat = g.category || "身體";
-      if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
+      var cat = normalizeCat(g.category);
+      if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0, isDefault: false };
       catMap[cat].den += 7;
       catMap[cat].daily += 1;
       var logged = (state.goalWeekLog[g.id] && state.goalWeekLog[g.id][wk]) || 0;
@@ -86,8 +104,8 @@
     });
 
     (state.goals.weekly || []).forEach(function(g) {
-      var cat = g.category || "身體";
-      if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
+      var cat = normalizeCat(g.category);
+      if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0, isDefault: false };
       catMap[cat].den += 1;
       catMap[cat].weekly += 1;
       var logged = (state.goalWeekLog[g.id] && state.goalWeekLog[g.id][wk]) || 0;
@@ -96,11 +114,13 @@
       catMap[cat].num += logged;
     });
 
-    var cats = Object.keys(catMap).map(function(k) { return catMap[k]; });
-    cats.sort(function(a, b) {
-      var pa = a.den ? a.num / a.den : 0;
-      var pb = b.den ? b.num / b.den : 0;
-      return pb - pa || a.name.localeCompare(b.name, "zh");
+    // Order: defaults first (fixed order), then custom extras
+    var cats = [];
+    DEFAULT_CATS.forEach(function(name) {
+      if (catMap[name]) cats.push(catMap[name]);
+    });
+    Object.keys(catMap).forEach(function(k) {
+      if (DEFAULT_CATS.indexOf(k) === -1) cats.push(catMap[k]);
     });
 
     var slots = [];
@@ -113,6 +133,7 @@
       if (!cat) {
         return '<div class="cat-slot empty-slot"><div class="cat-slot-inner"><span class="empty-label">未使用</span></div></div>';
       }
+      // Default with no goals yet: still show name, 0/0
       var pct = cat.den ? Math.round(cat.num / cat.den * 100) : 0;
       if (pct > 100) pct = 100;
       var color = (typeof catColor === "function") ? catColor(cat.name) : "#7ec8a3";
@@ -125,8 +146,8 @@
       var parts = [];
       if (cat.daily) parts.push(cat.daily + " 每日×7");
       if (cat.weekly) parts.push(cat.weekly + " 每週×1");
-      var line1 = cat.num + " / " + cat.den;
-      var line2 = parts.length ? "（" + parts.join(" + ") + "）" : "";
+      var line1 = cat.den ? (cat.num + " / " + cat.den) : "0 / 0";
+      var line2 = parts.length ? "（" + parts.join(" + ") + "）" : "（尚未加入目標）";
       return (
         '<div class="cat-slot">' +
           '<div class="cat-slot-inner">' +
@@ -134,7 +155,7 @@
             '<div class="cat-slot-info">' +
               '<div class="cat-slot-name">' + escapeHtml(cat.name) + "</div>" +
               '<div class="cat-slot-sub">' + line1 + "</div>" +
-              (line2 ? '<div class="cat-slot-sub2">' + line2 + "</div>" : "") +
+              '<div class="cat-slot-sub2">' + line2 + "</div>" +
             "</div>" +
           "</div>" +
         "</div>"
@@ -143,11 +164,12 @@
 
     var tip = document.getElementById("monthTip");
     if (tip) {
-      var avg = cats.length
-        ? Math.round(cats.reduce(function(s, c) { return s + (c.den ? c.num / c.den : 0); }, 0) / cats.length * 100)
+      var withGoals = cats.filter(function(c) { return c.den > 0; });
+      var avg = withGoals.length
+        ? Math.round(withGoals.reduce(function(s, c) { return s + c.num / c.den; }, 0) / withGoals.length * 100)
         : null;
       var msg;
-      if (avg === null) msg = "先在「目標」加入每日或每週任務並設定分類，這裡就會出現進度圓圈。分母：每日目標算 7、每週目標算 1。";
+      if (avg === null) msg = "先在「目標」加入每日或每週任務並設定分類，圓圈就會開始累積進度。分母：每日×7、每週×1。";
       else if (avg >= 80) msg = "本週各分類平均約 " + avg + "%，節奏很穩，繼續溫柔地照顧自己。";
       else if (avg >= 40) msg = "本週平均約 " + avg + "%。不需要一次做完美，慢慢補上缺的那一角就好。";
       else msg = "本週平均約 " + avg + "%。先從一個分類開始，完成一項也值得為自己鼓掌。";
