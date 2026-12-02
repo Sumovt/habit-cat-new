@@ -13,10 +13,17 @@
       _prevBuy(id);
       if (r && state.coins < coinsBefore) {
         ensureRewardLog();
-        if (!state.rewardLog[r.id]) state.rewardLog[r.id] = { title: r.title, months: {} };
-        state.rewardLog[r.id].title = r.title;
+        if (!state.rewardLog[r.id]) {
+          state.rewardLog[r.id] = { title: r.title, months: {}, weeks: {} };
+        }
+        var entry = state.rewardLog[r.id];
+        entry.title = r.title;
+        if (!entry.months) entry.months = {};
+        if (!entry.weeks) entry.weeks = {};
         var mk = monthKey();
-        state.rewardLog[r.id].months[mk] = (state.rewardLog[r.id].months[mk] || 0) + 1;
+        var wk = weekKey();
+        entry.months[mk] = (entry.months[mk] || 0) + 1;
+        entry.weeks[wk] = (entry.weeks[wk] || 0) + 1;
         save();
         var logView = document.getElementById("shopLogView");
         if (logView && logView.style.display !== "none") renderRewardLog();
@@ -39,13 +46,14 @@
   window.renderRewardLog = function() {
     ensureRewardLog();
     var year = new Date().getFullYear();
-    var nowM = new Date().getMonth() + 1;
+    var mk = monthKey();
+    var wk = weekKey();
     var header = document.getElementById("rewardLogHeader");
     var box = document.getElementById("rewardLogList");
     if (!header || !box) return;
 
     header.innerHTML =
-      '<div style="font-weight:700;font-size:1rem;margin-bottom:8px">' + year + ' 兌換紀錄</div>';
+      '<p class="monthlog-note" style="margin-bottom:0">每項獎勵的本週、本月、本年兌換次數。</p>';
 
     var map = {};
     (state.rewards || []).forEach(function(r) {
@@ -71,27 +79,22 @@
     }
 
     box.innerHTML = list.map(function(item) {
-      var months = (state.rewardLog[item.id] && state.rewardLog[item.id].months) || {};
-      var totalYear = 0;
-      var dots = [];
-      for (var m = 1; m <= 12; m++) {
-        var k = year + "-" + m;
-        var count = months[k] || 0;
-        totalYear += count;
-        var cls = "month-dot";
-        if (m > nowM) cls += " future";
-        else if (count > 0) cls += " on";
-        dots.push(
-          '<div class="' + cls + '" title="' + m + "月" + (count ? " · 兌換 " + count + " 次" : "") + '">' +
-          (count > 0 ? count : m) +
-          "</div>"
-        );
-      }
+      var log = state.rewardLog[item.id] || { months: {}, weeks: {} };
+      var months = log.months || {};
+      var weeks = log.weeks || {};
+      var weekCount = weeks[wk] || 0;
+      var monthCount = months[mk] || 0;
+      var yearCount = 0;
+      Object.keys(months).forEach(function(k) {
+        if (k.indexOf(year + "-") === 0) yearCount += months[k] || 0;
+      });
+
       return (
-        '<div class="log-card" style="border-left-color:#f0c14a">' +
-          '<div class="log-top"><span class="log-title">' + escapeHtml(item.title) + "</span>" +
-          '<span class="log-meta">本年 ' + totalYear + " 次</span></div>" +
-          '<div class="month-dots">' + dots.join("") + "</div>" +
+        '<div class="reward-card" style="flex-direction:column;align-items:flex-start;gap:6px">' +
+          '<div style="font-weight:600;font-size:0.95rem;color:#4a3f35">' + escapeHtml(item.title) + "</div>" +
+          '<div style="font-size:0.85rem;color:#6a5a4a;line-height:1.6">' +
+            "本週 " + weekCount + " 次　本月 " + monthCount + " 次　本年 " + yearCount + " 次" +
+          "</div>" +
         "</div>"
       );
     }).join("");
