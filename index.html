@@ -155,11 +155,22 @@
     <div class="panel" id="panel-shop">
       <div class="panel-header"><h2>獎勵商店</h2><button class="close-btn" onclick="closeAllPanels()">×</button></div>
       <div class="panel-body">
-        <p style="font-size:0.85rem;color:#8a7b6d;margin-bottom:14px">用金幣兌換你自己設定的獎勵 ✨</p>
-        <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-          <button class="btn btn-green" style="flex:none;padding:8px 16px;font-size:0.88rem" onclick="openRewardForm()">＋ 自訂獎勵</button>
+        <div class="stats-tabs" style="margin-bottom:14px">
+          <button class="stats-tab active" data-shtab="shop" onclick="switchShopTab(this)">🎁 商店</button>
+          <button class="stats-tab" data-shtab="log" onclick="switchShopTab(this)">📜 兌換紀錄</button>
         </div>
-        <div id="rewardList"></div>
+        <div id="shopStoreView">
+          <p style="font-size:0.85rem;color:#8a7b6d;margin-bottom:14px">用金幣兌換你自己設定的獎勵 ✨</p>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+            <button class="btn btn-green" style="flex:none;padding:8px 16px;font-size:0.88rem" onclick="openRewardForm()">＋ 自訂獎勵</button>
+          </div>
+          <div id="rewardList"></div>
+        </div>
+        <div id="shopLogView" style="display:none">
+          <p class="monthlog-note" style="margin-bottom:12px">每月每項獎勵的兌換次數。綠色格子 = 該月有兌換過；數字 = 該月兌換次數。</p>
+          <div id="rewardLogHeader"></div>
+          <div id="rewardLogList"></div>
+        </div>
       </div>
     </div>
     <div class="panel" id="panel-stats">
@@ -260,5 +271,6 @@
   <script src="https://cdn.jsdelivr.net/gh/Sumovt/habit-cat-new@1b7ed95e3b5662fb4dc83489ad8050584c775711/app.js"></script>
   <script src="monthlog.js?v=5"></script>
   <script src="analytics.js?v=6"></script>
+  <script src="reward-log.js?v=1"></script>
 </body>
 </html>
