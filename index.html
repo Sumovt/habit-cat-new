@@ -108,7 +108,8 @@
     .cat-ring-text { transform: rotate(90deg); transform-origin: 18px 18px; font-size: 7.5px; font-weight: 700; fill: #4a3f35; text-anchor: middle; dominant-baseline: middle; font-family: "Noto Sans TC", system-ui, sans-serif; }
     .cat-slot-info { min-width: 0; flex: 1; }
     .cat-slot-name { font-weight: 700; font-size: 0.88rem; color: #4a3f35; margin-bottom: 2px; word-break: break-word; }
-    .cat-slot-sub { font-size: 0.72rem; color: #9a8b7e; }
+    .cat-slot-sub { font-size: 0.8rem; color: #5a4a3a; font-weight: 600; }
+    .cat-slot-sub2 { font-size: 0.68rem; color: #9a8b7e; margin-top: 1px; }
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
       .bottom-left, .bottom-right { bottom: calc(18px + env(safe-area-inset-bottom)); }
       .panel-body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
@@ -162,7 +163,7 @@
       </div>
     </div>
     <div class="panel" id="panel-stats">
-      <div class="panel-header"><h2>成就 &amp; 分析</h2><button class="close-btn" onclick="closeAllPanels()">×</button></div>
+      <div class="panel-header"><h2>成就 & 分析</h2><button class="close-btn" onclick="closeAllPanels()">×</button></div>
       <div class="panel-body">
         <div class="stats-tabs">
           <button class="stats-tab active" data-stab="ach" onclick="switchStatsTab(this)">🏆 成就</button>
@@ -259,6 +260,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/gh/Sumovt/habit-cat-new@1b7ed95e3b5662fb4dc83489ad8050584c775711/app.js"></script>
   <script src="monthlog.js?v=4"></script>
-  <script src="analytics.js?v=2"></script>
+  <script src="analytics.js?v=3"></script>
 </body>
 </html>
