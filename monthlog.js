@@ -22,7 +22,6 @@
     }
   };
 
-  var _switch = window.switchStatsTab;
   window.switchStatsTab = function(btn) {
     document.querySelectorAll(".stats-tab").forEach(function(t) { t.classList.remove("active"); });
     btn.classList.add("active");
@@ -76,7 +75,7 @@
 
     header.innerHTML =
       '<div style="font-weight:700;font-size:1rem;margin-bottom:4px">' + year + ' 年度完成紀錄</div>' +
-      '<p class="monthlog-note">每個小格代表一個月份。綠色 = 該月至少完成過一次。百分比 = 已完成月數 ÷ 已過月數。</p>';
+      '<p class="monthlog-note">每個小格代表一個月份。綠色 = 該月至少完成過一次。百分比 = 已完成月數 ÷ 已過月數。排序：每日 → 每週 → 每月。</p>';
 
     if (!list.length) {
       box.innerHTML = '<div class="empty" style="padding:24px 8px"><div class="emoji">📅</div>完成目標後，這裡會自動累積每月紀錄</div>';
@@ -93,8 +92,16 @@
       item._done = doneMonths;
       item._pct = nowM ? Math.round(doneMonths / nowM * 100) : 0;
     });
+
+    var periodOrder = { daily: 0, weekly: 1, monthly: 2 };
+    var periodLabel = { daily: "每日", weekly: "每週", monthly: "每月" };
     list.sort(function(a, b) {
-      return b._pct - a._pct || String(a.title).localeCompare(String(b.title), "zh");
+      var pa = periodOrder[a.period];
+      var pb = periodOrder[b.period];
+      if (pa === undefined) pa = 3;
+      if (pb === undefined) pb = 3;
+      if (pa !== pb) return pa - pb;
+      return String(a.title).localeCompare(String(b.title), "zh");
     });
 
     box.innerHTML = list.map(function(item) {
@@ -111,11 +118,13 @@
         );
       }
       var color = catColor(item.category);
+      var pLabel = periodLabel[item.period] || "";
+      var catLine = escapeHtml(item.category) + (pLabel ? " · " + pLabel : "");
       return (
         '<div class="log-card" style="border-left-color:' + color + '">' +
           '<div class="log-top"><span class="log-title">' + escapeHtml(item.title) + '</span>' +
           '<span class="log-meta">' + item._done + "/" + nowM + " · " + item._pct + "%</span></div>" +
-          '<div class="log-cat">' + escapeHtml(item.category) + "</div>" +
+          '<div class="log-cat">' + catLine + "</div>" +
           '<div class="month-dots">' + dots.join("") + "</div>" +
           '<div class="log-bar"><i style="width:' + item._pct + '%"></i></div>' +
         "</div>"
