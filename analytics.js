@@ -4,7 +4,6 @@
     if (!state.goalWeekLog) state.goalWeekLog = {};
   }
 
-  // Wrap toggleGoal once to accumulate weekly completion counts for daily goals
   if (!window._habitCatWeekLogWrapped) {
     window._habitCatWeekLogWrapped = true;
     var _prevToggle = window.toggleGoal;
@@ -31,20 +30,17 @@
     var wk = weekKey();
     var catMap = {};
 
-    // Daily goals: each contributes 7 to denominator (once per day in a week)
     (state.goals.daily || []).forEach(function(g) {
       var cat = g.category || "生活";
       if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
       catMap[cat].den += 7;
       catMap[cat].daily += 1;
       var logged = (state.goalWeekLog[g.id] && state.goalWeekLog[g.id][wk]) || 0;
-      // Fallback: if done today but log empty (old data), count at least 1
       if (g.done && logged < 1) logged = 1;
       if (logged > 7) logged = 7;
       catMap[cat].num += logged;
     });
 
-    // Weekly goals: each contributes 1 to denominator
     (state.goals.weekly || []).forEach(function(g) {
       var cat = g.category || "生活";
       if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
@@ -84,14 +80,16 @@
         var parts = [];
         if (cat.daily) parts.push(cat.daily + " 每日×7");
         if (cat.weekly) parts.push(cat.weekly + " 每週×1");
-        var sub = cat.num + " / " + cat.den + "（" + parts.join(" + ") + "）";
+        var line1 = cat.num + " / " + cat.den;
+        var line2 = parts.length ? "（" + parts.join(" + ") + "）" : "";
         return (
           '<div class="cat-slot">' +
             '<div class="cat-slot-inner">' +
               ring +
               '<div class="cat-slot-info">' +
                 '<div class="cat-slot-name">' + escapeHtml(cat.name) + "</div>" +
-                '<div class="cat-slot-sub">' + sub + "</div>" +
+                '<div class="cat-slot-sub">' + line1 + "</div>" +
+                (line2 ? '<div class="cat-slot-sub2">' + line2 + "</div>" : "") +
               "</div>" +
             "</div>" +
           "</div>"
