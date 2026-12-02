@@ -12,7 +12,7 @@
     g = state.goals[currentPeriod].find(function(x) { return x.id === id; });
     if (g && g.done && !wasDone) {
       ensureLog();
-      var cat = g.category || "生活";
+      var cat = g.category || "身體";
       if (!state.goalMonthLog[g.id]) state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {}, period: currentPeriod };
       state.goalMonthLog[g.id].title = g.title;
       state.goalMonthLog[g.id].category = cat;
@@ -39,22 +39,24 @@
 
   window.catColor = function(cat) {
     var map = {
-      "健康 / 運動": "#7ec8a3",
+      "身體": "#7ec8a3",
+      "心情": "#b39ddb",
       "學習": "#7eb0d4",
+      "創作": "#f0a878",
+      "財務": "#e8c547",
+      "關係": "#e891a8",
+      "健康 / 運動": "#7ec8a3",
       "心態 / 冥想": "#b39ddb",
       "創意": "#f0a878",
       "生活": "#c4a882",
-      "財務": "#e8c547",
       "戀愛": "#e891a8"
     };
     return map[cat] || "#c4a882";
   };
 
-  // Start beige → full green by ratio 0..1
   function rateColor(ratio) {
-    if (ratio <= 0) return null; // use default CSS class
+    if (ratio <= 0) return null;
     if (ratio > 1) ratio = 1;
-    // #f0e6d8 (beige) → #7ec8a3 (green)
     var r1 = 0xf0, g1 = 0xe6, b1 = 0xd8;
     var r2 = 0x7e, g2 = 0xc8, b2 = 0xa3;
     var r = Math.round(r1 + (r2 - r1) * ratio);
@@ -68,10 +70,9 @@
   }
 
   function weeksInMonth(year, month) {
-    // approx number of Mon-Sun weeks overlapping the month (4–6)
     var first = new Date(year, month - 1, 1);
     var last = new Date(year, month, 0);
-    var start = first.getDay(); // 0 Sun
+    var start = first.getDay();
     var days = last.getDate();
     return Math.ceil((start + days) / 7);
   }
@@ -79,7 +80,7 @@
   function maxExpected(period, year, month) {
     if (period === "daily") return daysInMonth(year, month);
     if (period === "weekly") return weeksInMonth(year, month);
-    return 1; // monthly: 0 or 1
+    return 1;
   }
 
   window.renderMonthlog = function() {
@@ -89,7 +90,7 @@
     var map = {};
     ["daily", "weekly", "monthly"].forEach(function(p) {
       (state.goals[p] || []).forEach(function(g) {
-        map[g.id] = { id: g.id, title: g.title, category: g.category || "生活", period: p };
+        map[g.id] = { id: g.id, title: g.title, category: g.category || "身體", period: p };
       });
     });
     Object.keys(state.goalMonthLog || {}).forEach(function(id) {
@@ -98,7 +99,7 @@
         map[id] = {
           id: id,
           title: (log && log.title) || "已刪除的目標",
-          category: (log && log.category) || "生活",
+          category: (log && log.category) || "身體",
           period: (log && log.period) || ""
         };
       } else if (log) {
@@ -161,7 +162,7 @@
           var ratio = count / max;
           if (ratio > 1) ratio = 1;
           if (item.period === "monthly") {
-            cls += " on"; // full green
+            cls += " on";
             titleExtra = " · 已完成";
           } else {
             var col = rateColor(ratio);
