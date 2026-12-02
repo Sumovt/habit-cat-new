@@ -31,7 +31,7 @@
     var catMap = {};
 
     (state.goals.daily || []).forEach(function(g) {
-      var cat = g.category || "生活";
+      var cat = g.category || "身體";
       if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
       catMap[cat].den += 7;
       catMap[cat].daily += 1;
@@ -42,7 +42,7 @@
     });
 
     (state.goals.weekly || []).forEach(function(g) {
-      var cat = g.category || "生活";
+      var cat = g.category || "身體";
       if (!catMap[cat]) catMap[cat] = { name: cat, den: 0, num: 0, daily: 0, weekly: 0 };
       catMap[cat].den += 1;
       catMap[cat].weekly += 1;
