@@ -1,6 +1,9 @@
 (function() {
-  if (!window.state) return;
-  if (!state.goalMonthLog) state.goalMonthLog = {};
+  function ensureLog() {
+    if (typeof state === "undefined") return;
+    if (!state.goalMonthLog) state.goalMonthLog = {};
+  }
+
   var _toggle = window.toggleGoal;
   window.toggleGoal = function(id) {
     var g = state.goals[currentPeriod].find(function(x) { return x.id === id; });
@@ -8,7 +11,7 @@
     _toggle(id);
     g = state.goals[currentPeriod].find(function(x) { return x.id === id; });
     if (g && g.done && !wasDone) {
-      if (!state.goalMonthLog) state.goalMonthLog = {};
+      ensureLog();
       var cat = g.category || "生活";
       if (!state.goalMonthLog[g.id]) state.goalMonthLog[g.id] = { title: g.title, category: cat, months: {} };
       state.goalMonthLog[g.id].title = g.title;
@@ -18,20 +21,37 @@
       save();
     }
   };
+
   var _switch = window.switchStatsTab;
   window.switchStatsTab = function(btn) {
-    _switch(btn);
+    document.querySelectorAll(".stats-tab").forEach(function(t) { t.classList.remove("active"); });
+    btn.classList.add("active");
     var tab = btn.dataset.stab;
+    var ach = document.getElementById("statsAchView");
+    var an = document.getElementById("statsAnalyticsView");
     var ml = document.getElementById("statsMonthlogView");
+    if (ach) ach.style.display = tab === "ach" ? "block" : "none";
+    if (an) an.style.display = tab === "analytics" ? "block" : "none";
     if (ml) ml.style.display = tab === "monthlog" ? "block" : "none";
+    if (tab === "analytics" && typeof renderAnalytics === "function") renderAnalytics();
     if (tab === "monthlog") renderMonthlog();
   };
+
   window.catColor = function(cat) {
-    var map = { "健康 / 運動": "#7ec8a3", "學習": "#7eb0d4", "心態 / 冥想": "#b39ddb", "創意": "#f0a878", "生活": "#c4a882", "財務": "#e8c547", "戀愛": "#e891a8" };
+    var map = {
+      "健康 / 運動": "#7ec8a3",
+      "學習": "#7eb0d4",
+      "心態 / 冥想": "#b39ddb",
+      "創意": "#f0a878",
+      "生活": "#c4a882",
+      "財務": "#e8c547",
+      "戀愛": "#e891a8"
+    };
     return map[cat] || "#c4a882";
   };
+
   window.renderMonthlog = function() {
-    if (!state.goalMonthLog) state.goalMonthLog = {};
+    ensureLog();
     var year = new Date().getFullYear();
     var nowM = new Date().getMonth() + 1;
     var map = {};
@@ -40,23 +60,29 @@
         map[g.id] = { id: g.id, title: g.title, category: g.category || "生活", period: p };
       });
     });
-    Object.keys(state.goalMonthLog).forEach(function(id) {
+    Object.keys(state.goalMonthLog || {}).forEach(function(id) {
       var log = state.goalMonthLog[id];
-      if (!map[id]) map[id] = { id: id, title: log.title || "已刪除的目標", category: log.category || "生活", period: "" };
-      else {
+      if (!map[id]) {
+        map[id] = { id: id, title: (log && log.title) || "已刪除的目標", category: (log && log.category) || "生活", period: "" };
+      } else if (log) {
         map[id].title = log.title || map[id].title;
         map[id].category = log.category || map[id].category;
       }
     });
-    var list = Object.values(map);
+    var list = Object.keys(map).map(function(k) { return map[k]; });
     var header = document.getElementById("monthlogHeader");
     var box = document.getElementById("monthlogList");
     if (!header || !box) return;
-    header.innerHTML = '<div style="font-weight:700;font-size:1rem;margin-bottom:4px">' + year + ' 年度完成紀錄</div><p class="monthlog-note">每個小格代表一個月份。綠色 = 該月至少完成過一次。百分比 = 已完成月數 ÷ 已過月數。</p>';
+
+    header.innerHTML =
+      '<div style="font-weight:700;font-size:1rem;margin-bottom:4px">' + year + ' 年度完成紀錄</div>' +
+      '<p class="monthlog-note">每個小格代表一個月份。綠色 = 該月至少完成過一次。百分比 = 已完成月數 ÷ 已過月數。</p>';
+
     if (!list.length) {
       box.innerHTML = '<div class="empty" style="padding:24px 8px"><div class="emoji">📅</div>完成目標後，這裡會自動累積每月紀錄</div>';
       return;
     }
+
     list.forEach(function(item) {
       var months = (state.goalMonthLog[item.id] && state.goalMonthLog[item.id].months) || {};
       var doneMonths = 0;
@@ -67,7 +93,10 @@
       item._done = doneMonths;
       item._pct = nowM ? Math.round(doneMonths / nowM * 100) : 0;
     });
-    list.sort(function(a, b) { return b._pct - a._pct || a.title.localeCompare(b.title, "zh"); });
+    list.sort(function(a, b) {
+      return b._pct - a._pct || String(a.title).localeCompare(String(b.title), "zh");
+    });
+
     box.innerHTML = list.map(function(item) {
       var months = (state.goalMonthLog[item.id] && state.goalMonthLog[item.id].months) || {};
       var dots = [];
@@ -77,15 +106,20 @@
         var cls = "month-dot";
         if (m > nowM) cls += " future";
         else if (count > 0) cls += " on";
-        dots.push('<div class="' + cls + '" title="' + m + "月" + (count ? " · 完成 " + count + " 次" : "") + '">' + m + "</div>");
+        dots.push(
+          '<div class="' + cls + '" title="' + m + "月" + (count ? " · 完成 " + count + " 次" : "") + '">' + m + "</div>"
+        );
       }
       var color = catColor(item.category);
-      return '<div class="log-card" style="border-left-color:' + color + '">' +
-        '<div class="log-top"><span class="log-title">' + escapeHtml(item.title) + '</span><span class="log-meta">' + item._done + "/" + nowM + " · " + item._pct + "%</span></div>" +
-        '<div class="log-cat">' + escapeHtml(item.category) + "</div>" +
-        '<div class="month-dots">' + dots.join("") + "</div>" +
-        '<div class="log-bar"><i style="width:' + item._pct + '%"></i></div>' +
-        "</div>";
+      return (
+        '<div class="log-card" style="border-left-color:' + color + '">' +
+          '<div class="log-top"><span class="log-title">' + escapeHtml(item.title) + '</span>' +
+          '<span class="log-meta">' + item._done + "/" + nowM + " · " + item._pct + "%</span></div>" +
+          '<div class="log-cat">' + escapeHtml(item.category) + "</div>" +
+          '<div class="month-dots">' + dots.join("") + "</div>" +
+          '<div class="log-bar"><i style="width:' + item._pct + '%"></i></div>' +
+        "</div>"
+      );
     }).join("");
   };
 })();
