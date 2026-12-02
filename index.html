@@ -83,19 +83,8 @@
     .stats-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #f0e6d8; padding: 4px; border-radius: 14px; }
     .stats-tab { flex: 1; border: none; background: transparent; padding: 9px 6px; border-radius: 11px; font-size: 0.82rem; font-weight: 600; color: #8a7b6d; cursor: pointer; font-family: inherit; }
     .stats-tab.active { background: #fff; color: #5a4a3a; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-    .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .metric-card { background: #fff; border: 1.5px solid #eee0d0; border-radius: 14px; padding: 12px 14px; }
-    .metric-card .label { font-size: 0.75rem; color: #9a8b7e; margin-bottom: 4px; }
-    .metric-card .value { font-size: 1.35rem; font-weight: 700; color: #4a3f35; }
-    .metric-card .sub { font-size: 0.72rem; color: #9a8b7e; margin-top: 2px; }
     .chart-block { background: #fff; border: 1.5px solid #eee0d0; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
     .chart-block h3 { font-size: 0.9rem; font-weight: 700; color: #5a4a3a; margin-bottom: 12px; }
-    .month-goal-row { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid #f0e6d8; }
-    .month-goal-row:last-child { border-bottom: none; }
-    .month-goal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .month-goal-name { font-weight: 600; font-size: 0.9rem; color: #4a3f35; }
-    .month-goal-status { font-size: 0.75rem; color: #9a8b7e; white-space: nowrap; }
-    .month-goal-status.done { color: #5aaf88; font-weight: 600; }
     .log-card { background: #fff; border: 1.5px solid #eee0d0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 10px; border-left: 4px solid #c4a882; }
     .log-card .log-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
     .log-card .log-title { font-weight: 600; font-size: 0.9rem; color: #4a3f35; }
@@ -104,7 +93,6 @@
     .month-dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-bottom: 6px; }
     .month-dot { aspect-ratio: 1; border-radius: 6px; background: #f0e6d8; display: flex; align-items: center; justify-content: center; font-size: 0.55rem; color: #b0a090; font-weight: 600; }
     .month-dot.on { background: #7ec8a3; color: #fff; }
-    .month-dot.partial { background: #c8e6d5; color: #3a6a50; }
     .month-dot.future { background: #f7f2ea; color: #d0c4b4; }
     .log-bar { height: 6px; background: #f0e6d8; border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .log-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #8fd4b0, #5aaf88); border-radius: 99px; }
@@ -116,14 +104,11 @@
     .cat-slot .empty-label { width: 100%; text-align: center; color: #c4b8a8; font-size: 0.78rem; }
     .cat-ring { width: 52px; height: 52px; flex-shrink: 0; transform: rotate(-90deg); }
     .cat-ring-bg { fill: none; stroke: #f0e6d8; stroke-width: 3; }
-    .cat-ring-fg { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray 0.35s ease; }
+    .cat-ring-fg { fill: none; stroke-width: 3; stroke-linecap: round; }
     .cat-ring-text { transform: rotate(90deg); transform-origin: 18px 18px; font-size: 7.5px; font-weight: 700; fill: #4a3f35; text-anchor: middle; dominant-baseline: middle; font-family: "Noto Sans TC", system-ui, sans-serif; }
     .cat-slot-info { min-width: 0; flex: 1; }
     .cat-slot-name { font-weight: 700; font-size: 0.88rem; color: #4a3f35; margin-bottom: 2px; word-break: break-word; }
     .cat-slot-sub { font-size: 0.72rem; color: #9a8b7e; }
-    .progress-bar { height: 8px; background: #f0e6d8; border-radius: 99px; overflow: hidden; }
-    .progress-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #8fd4b0, #5aaf88); border-radius: 99px; }
-    .progress-bar > i.empty { background: #e8dcc8; width: 0 !important; }
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
       .bottom-left, .bottom-right { bottom: calc(18px + env(safe-area-inset-bottom)); }
       .panel-body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
@@ -196,7 +181,7 @@
           <div id="achList"></div>
         </div>
         <div id="statsAnalyticsView" style="display:none">
-          <p class="monthlog-note" style="margin-bottom:12px">本週完成度 · 只計<strong>每日</strong>與<strong>每週</strong>目標（按分類）。每月目標請看「月記」。</p>
+          <p class="monthlog-note" style="margin-bottom:12px">本週完成度 · 分母：<strong>每日目標 × 7</strong> + <strong>每週目標 × 1</strong>（唔計每月）。例如兩個每日 + 一個每週 = 15。</p>
           <div id="categoryWeekGrid" class="cat-week-grid"></div>
           <div class="chart-block" id="tipBlock" style="margin-top:14px"><h3>溫柔小提示</h3><p id="monthTip" style="font-size:0.9rem;color:#5a4a3a;line-height:1.6;margin:0"></p></div>
           <div id="metricCards" style="display:none"></div>
@@ -274,6 +259,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/gh/Sumovt/habit-cat-new@1b7ed95e3b5662fb4dc83489ad8050584c775711/app.js"></script>
   <script src="monthlog.js?v=4"></script>
-  <script src="analytics.js?v=1"></script>
+  <script src="analytics.js?v=2"></script>
 </body>
 </html>
