@@ -4,6 +4,16 @@
     if (!state.goalWeekLog) state.goalWeekLog = {};
   }
 
+  function refreshAnalyticsIfOpen() {
+    try {
+      var panel = document.getElementById("panel-stats");
+      var an = document.getElementById("statsAnalyticsView");
+      if (panel && panel.classList.contains("open") && an && an.style.display !== "none") {
+        renderAnalytics();
+      }
+    } catch (e) {}
+  }
+
   if (!window._habitCatWeekLogWrapped) {
     window._habitCatWeekLogWrapped = true;
     var _prevToggle = window.toggleGoal;
@@ -19,13 +29,47 @@
         state.goalWeekLog[g.id][wk] = (state.goalWeekLog[g.id][wk] || 0) + 1;
         save();
       }
+      refreshAnalyticsIfOpen();
+    };
+  }
+
+  var _prevSwitch = window.switchStatsTab;
+  window.switchStatsTab = function(btn) {
+    if (typeof _prevSwitch === "function") _prevSwitch(btn);
+    else {
+      document.querySelectorAll(".stats-tab").forEach(function(t) { t.classList.remove("active"); });
+      btn.classList.add("active");
+      var tab0 = btn.dataset.stab;
+      var ach = document.getElementById("statsAchView");
+      var an = document.getElementById("statsAnalyticsView");
+      var ml = document.getElementById("statsMonthlogView");
+      if (ach) ach.style.display = tab0 === "ach" ? "block" : "none";
+      if (an) an.style.display = tab0 === "analytics" ? "block" : "none";
+      if (ml) ml.style.display = tab0 === "monthlog" ? "block" : "none";
+    }
+    var tab = btn.dataset.stab;
+    if (tab === "analytics") {
+      setTimeout(function() { renderAnalytics(); }, 0);
+    }
+  };
+
+  var _prevOpen = window.openPanel;
+  if (typeof _prevOpen === "function") {
+    window.openPanel = function(name) {
+      _prevOpen(name);
+      if (name === "stats") {
+        setTimeout(function() {
+          var active = document.querySelector(".stats-tab.active");
+          if (active && active.dataset.stab === "analytics") renderAnalytics();
+        }, 50);
+      }
     };
   }
 
   window.renderAnalytics = function() {
     if (!state.history) state.history = {};
     ensureWeekLog();
-    updateStreaks();
+    if (typeof updateStreaks === "function") updateStreaks();
 
     var wk = weekKey();
     var catMap = {};
@@ -63,39 +107,39 @@
     for (var i = 0; i < 10; i++) slots.push(cats[i] || null);
 
     var grid = document.getElementById("categoryWeekGrid");
-    if (grid) {
-      grid.innerHTML = slots.map(function(cat) {
-        if (!cat) {
-          return '<div class="cat-slot empty-slot"><div class="cat-slot-inner"><span class="empty-label">未使用</span></div></div>';
-        }
-        var pct = cat.den ? Math.round(cat.num / cat.den * 100) : 0;
-        if (pct > 100) pct = 100;
-        var color = (typeof catColor === "function") ? catColor(cat.name) : "#7ec8a3";
-        var ring =
-          '<svg class="cat-ring" viewBox="0 0 36 36" aria-hidden="true">' +
-            '<circle class="cat-ring-bg" cx="18" cy="18" r="15" pathLength="100" />' +
-            '<circle class="cat-ring-fg" cx="18" cy="18" r="15" pathLength="100" stroke="' + color + '" stroke-dasharray="' + pct + ' 100" />' +
-            '<text x="18" y="19.5" class="cat-ring-text">' + pct + "%</text>" +
-          "</svg>";
-        var parts = [];
-        if (cat.daily) parts.push(cat.daily + " 每日×7");
-        if (cat.weekly) parts.push(cat.weekly + " 每週×1");
-        var line1 = cat.num + " / " + cat.den;
-        var line2 = parts.length ? "（" + parts.join(" + ") + "）" : "";
-        return (
-          '<div class="cat-slot">' +
-            '<div class="cat-slot-inner">' +
-              ring +
-              '<div class="cat-slot-info">' +
-                '<div class="cat-slot-name">' + escapeHtml(cat.name) + "</div>" +
-                '<div class="cat-slot-sub">' + line1 + "</div>" +
-                (line2 ? '<div class="cat-slot-sub2">' + line2 + "</div>" : "") +
-              "</div>" +
+    if (!grid) return;
+
+    grid.innerHTML = slots.map(function(cat) {
+      if (!cat) {
+        return '<div class="cat-slot empty-slot"><div class="cat-slot-inner"><span class="empty-label">未使用</span></div></div>';
+      }
+      var pct = cat.den ? Math.round(cat.num / cat.den * 100) : 0;
+      if (pct > 100) pct = 100;
+      var color = (typeof catColor === "function") ? catColor(cat.name) : "#7ec8a3";
+      var ring =
+        '<svg class="cat-ring" viewBox="0 0 36 36" aria-hidden="true">' +
+          '<circle class="cat-ring-bg" cx="18" cy="18" r="15" pathLength="100" />' +
+          '<circle class="cat-ring-fg" cx="18" cy="18" r="15" pathLength="100" stroke="' + color + '" stroke-dasharray="' + pct + ' 100" />' +
+          '<text x="18" y="19.5" class="cat-ring-text">' + pct + "%</text>" +
+        "</svg>";
+      var parts = [];
+      if (cat.daily) parts.push(cat.daily + " 每日×7");
+      if (cat.weekly) parts.push(cat.weekly + " 每週×1");
+      var line1 = cat.num + " / " + cat.den;
+      var line2 = parts.length ? "（" + parts.join(" + ") + "）" : "";
+      return (
+        '<div class="cat-slot">' +
+          '<div class="cat-slot-inner">' +
+            ring +
+            '<div class="cat-slot-info">' +
+              '<div class="cat-slot-name">' + escapeHtml(cat.name) + "</div>" +
+              '<div class="cat-slot-sub">' + line1 + "</div>" +
+              (line2 ? '<div class="cat-slot-sub2">' + line2 + "</div>" : "") +
             "</div>" +
-          "</div>"
-        );
-      }).join("");
-    }
+          "</div>" +
+        "</div>"
+      );
+    }).join("");
 
     var tip = document.getElementById("monthTip");
     if (tip) {
